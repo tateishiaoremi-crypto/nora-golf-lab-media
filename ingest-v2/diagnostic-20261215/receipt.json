@@ -1,0 +1,13 @@
+{
+  "status": "verified_storage_only",
+  "job_id": "diagnostic-20261215",
+  "assets": [
+    {
+      "path": "staged-media/diagnostic-20261215/fixture.bin",
+      "size_bytes": 31018269,
+      "sha256": "245f960d4e8a464fa9f193ac8a184c460ca8f969dc5a288eca49db91e6d08312",
+      "parts": 40
+    }
+  ],
+  "source_commit": "fd7635b1fa1c34758dc13f38c97a943d9c002312"
+}
