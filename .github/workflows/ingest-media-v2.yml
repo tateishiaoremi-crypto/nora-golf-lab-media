@@ -1,0 +1,37 @@
+name: Assemble verified media (storage only)
+on:
+  push:
+    branches: [main, 'diagnostics/media-transfer-20261215']
+    paths: ['ingest-v2/*/request.json']
+permissions:
+  contents: write
+concurrency:
+  group: media-ingest-v2-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Reconstruct unchanged assets and verify SHA-256
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! git cat-file -e "$BEFORE_SHA^{commit}" 2>/dev/null; then
+            git fetch --no-tags --depth=1 origin "$BEFORE_SHA"
+          fi
+          mapfile -t requests < <(git diff --name-only --diff-filter=AM "$BEFORE_SHA" "$GITHUB_SHA" -- ':(glob)ingest-v2/*/request.json')
+          if [ "${#requests[@]}" -eq 0 ]; then exit 0; fi
+          python3 scripts/assemble_media_v2.py "${requests[@]}"
+          git add -A -- ingest-v2 staged-media
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'nora-golf-lab-bot'
+          git config user.email 'actions@users.noreply.github.com'
+          git commit -m 'Store verified media without publishing [skip ci]'
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"
