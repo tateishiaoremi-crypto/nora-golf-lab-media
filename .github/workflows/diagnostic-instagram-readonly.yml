@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Check expected account with existing token
+      - name: Check expected account and sanitized API status
         env:
           INSTAGRAM_GRAPH_TOKEN: ${{ secrets.INSTAGRAM_GRAPH_TOKEN }}
         shell: bash
@@ -20,15 +20,23 @@ jobs:
           token = os.environ.get("INSTAGRAM_GRAPH_TOKEN")
           if not token:
               raise SystemExit("TOKEN_NOT_AVAILABLE")
-          request = urllib.request.Request("https://graph.instagram.com/v26.0/me?fields=id,username", headers={"Authorization": "Bearer " + token}, method="GET")
-          try:
-              with urllib.request.urlopen(request, timeout=30) as response:
-                  result = json.load(response)
-          except urllib.error.HTTPError as e:
-              raise SystemExit("META_HTTP_STATUS=" + str(e.code)) from None
-          except Exception as e:
-              raise SystemExit("META_CONNECTION_ERROR=" + type(e).__name__) from None
-          if result.get("username") != "nora_golf_lab" or not result.get("id"):
-              raise SystemExit("ACCOUNT_MISMATCH")
-          print("META_READ_ONLY_ACCOUNT_VERIFIED=nora_golf_lab")
+          good = False
+          for route in ("v26.0/me", "me"):
+              req = urllib.request.Request("https://graph.instagram.com/" + route + "?fields=id,username", headers={"Authorization":"Bearer "+token}, method="GET")
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as response:
+                      result = json.load(response)
+                  verified = result.get("username") == "nora_golf_lab" and bool(result.get("id"))
+                  print("ROUTE", route, "EXPECTED_ACCOUNT", verified)
+                  good = good or verified
+              except urllib.error.HTTPError as e:
+                  try:
+                      d = json.loads(e.read()).get("error", {})
+                  except Exception:
+                      d = {}
+                  print("ROUTE", route, "HTTP", e.code, "CODE", d.get("code"), "SUBCODE", d.get("error_subcode"))
+              except Exception as e:
+                  print("ROUTE", route, "CONNECTION_ERROR", type(e).__name__)
+          if not good:
+              raise SystemExit("NO_ROUTE_VERIFIED")
           PY
