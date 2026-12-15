@@ -1,2 +1,2 @@
-# Synthetic transfer test only
-No user media, Instagram credentials, or publication operations. Separate diagnostic branch; production main is unchanged.
+# Synthetic transfer diagnostics only
+No user media, tokens, or Instagram publish operation.
