@@ -1,2 +1,0 @@
-Instagram Graph API no-publication connection test
-trigger: 2026-10-14 15:38 JST
