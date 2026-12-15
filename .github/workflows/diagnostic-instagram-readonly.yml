@@ -1,0 +1,34 @@
+name: Check Instagram connection (read only)
+on:
+  push:
+    branches: ['diagnostics/media-transfer-20261215']
+    paths: ['.github/workflows/diagnostic-instagram-readonly.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check expected account with existing token
+        env:
+          INSTAGRAM_GRAPH_TOKEN: ${{ secrets.INSTAGRAM_GRAPH_TOKEN }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request, urllib.error
+          token = os.environ.get("INSTAGRAM_GRAPH_TOKEN")
+          if not token:
+              raise SystemExit("TOKEN_NOT_AVAILABLE")
+          request = urllib.request.Request("https://graph.instagram.com/v26.0/me?fields=id,username", headers={"Authorization": "Bearer " + token}, method="GET")
+          try:
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  result = json.load(response)
+          except urllib.error.HTTPError as e:
+              raise SystemExit("META_HTTP_STATUS=" + str(e.code)) from None
+          except Exception as e:
+              raise SystemExit("META_CONNECTION_ERROR=" + type(e).__name__) from None
+          if result.get("username") != "nora_golf_lab" or not result.get("id"):
+              raise SystemExit("ACCOUNT_MISMATCH")
+          print("META_READ_ONLY_ACCOUNT_VERIFIED=nora_golf_lab")
+          PY
