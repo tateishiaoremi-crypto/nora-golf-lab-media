@@ -34,9 +34,13 @@ jobs:
                       d = json.loads(e.read()).get("error", {})
                   except Exception:
                       d = {}
-                  print("ROUTE", route, "HTTP", e.code, "CODE", d.get("code"), "SUBCODE", d.get("error_subcode"))
+                  message = str(d.get("message", "")).lower()
+                  reason = "expired" if "expired" in message else "revoked" if "revoked" in message else "invalid" if "invalid" in message else "other"
+                  print("ROUTE", route, "HTTP", e.code, "CODE", d.get("code"), "SUBCODE", d.get("error_subcode"), "REASON", reason)
               except Exception as e:
                   print("ROUTE", route, "CONNECTION_ERROR", type(e).__name__)
           if not good:
               raise SystemExit("NO_ROUTE_VERIFIED")
           PY
+
+# Recheck 2026-12-16; no refresh or publish operations.
